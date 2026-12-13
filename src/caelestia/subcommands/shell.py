@@ -9,6 +9,20 @@ from caelestia.utils.io import fatal, warn
 from caelestia.utils.paths import c_cache_dir
 
 
+def _shell_env() -> dict[str, str]:
+    """Environment used when spawning the QML shell.
+
+    The shell takes its icon theme from the Qt platform theme. When it is
+    started from a context that lacks the desktop session environment (a
+    service manager, a daemon's terminal, a script), Qt ends up with an empty
+    icon theme and every application icon renders as a broken placeholder.
+    Default the platform theme here so restarts are always safe.
+    """
+    env = os.environ.copy()
+    env.setdefault("QT_QPA_PLATFORMTHEME", "qtengine")
+    return env
+
+
 class Command:
     args: Namespace
 
@@ -46,9 +60,9 @@ class Command:
             args.extend(["--log-rules", self.args.log_rules])
         if self.args.daemon:
             args.append("-d")
-            subprocess.run(args)
+            subprocess.run(args, env=_shell_env())
         else:
-            shell = subprocess.Popen(args, stdout=subprocess.PIPE, universal_newlines=True)
+            shell = subprocess.Popen(args, stdout=subprocess.PIPE, universal_newlines=True, env=_shell_env())
 
             # Ensure stdout is not None for the type checker
             if shell.stdout:
